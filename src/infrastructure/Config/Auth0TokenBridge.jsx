@@ -10,7 +10,7 @@ export const Auth0TokenBridge = ({ children }) => {
       setAuthTokenGetter(async () => {
         try {
           return await getAccessTokenSilently();
-        } catch (error) {
+        } catch {
           return undefined;
         }
       });

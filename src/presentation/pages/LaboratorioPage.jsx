@@ -51,7 +51,7 @@ export default function LaboratorioPage() {
       });
       setShowResultModal(false);
       loadOrdenes();
-    } catch (error) {
+    } catch {
       setNotification({
         type: 'error',
         message: 'Error al registrar resultado de laboratorio.'

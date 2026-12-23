@@ -92,7 +92,7 @@ export default function CitasPage() {
       } else {
         toast.success(`${data.length} médico(s) encontrado(s).`);
       }
-    } catch (err) {
+    } catch {
       toast.error('Error al buscar médicos.');
     } finally {
       setSearchingDoc(false);
@@ -117,7 +117,7 @@ export default function CitasPage() {
         }));
         toast.success(`Paciente verificado: ${paciente.nombre} ${paciente.apellidos || ''}`);
       }
-    } catch (err) {
+    } catch {
       toast.error('Paciente no encontrado en el padrón hospitalario.');
     } finally {
       setSearchingPat(false);
@@ -193,7 +193,7 @@ export default function CitasPage() {
       });
 
       // Resetear formulario
-      setFormData(prev => ({
+      setFormData(() => ({
         medicoId: '',
         medicoNombre: '',
         dniPaciente: '',
@@ -211,7 +211,7 @@ export default function CitasPage() {
       setMedicos([]);
       setHorariosDisponibles([]);
       loadInitialData();
-    } catch (err) {
+    } catch {
       // Manejado automáticamente por interceptor de apiClient con Sonner
     } finally {
       setLoading(false);

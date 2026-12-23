@@ -116,7 +116,7 @@ export default function TurnoPage() {
 
       setShowModal(false);
       loadTurnos();
-    } catch (err) {
+    } catch {
       // Handled by Sonner in apiClient
     } finally {
       setLoading(false);
@@ -128,7 +128,7 @@ export default function TurnoPage() {
       await turnosService.actualizarEstadoTurno(turnoId, nuevoEstado);
       toast.success(`Estado actualizado a: ${nuevoEstado}`);
       setTurnos(prev => prev.map(t => t.id === turnoId ? { ...t, estado: nuevoEstado } : t));
-    } catch (err) {
+    } catch {
       toast.error('No se pudo actualizar el estado del turno.');
     }
   };

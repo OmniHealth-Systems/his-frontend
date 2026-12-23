@@ -114,7 +114,7 @@ export default function ClinicasPage() {
       }
       setShowModal(false);
       loadData();
-    } catch (err) {
+    } catch {
       // Handled by Sonner in apiClient
     } finally {
       setLoading(false);
@@ -128,7 +128,7 @@ export default function ClinicasPage() {
       toast.success('Sede hospitalaria eliminada.');
       setDeleteConfirmId(null);
       loadData();
-    } catch (err) {
+    } catch {
       toast.error('Error al eliminar la sede.');
     } finally {
       setLoading(false);

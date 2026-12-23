@@ -55,7 +55,7 @@ export default function FarmaciaPage() {
       emitNotification('Medicamento creado y registrado en inventario.', 'success');
       setShowAddModal(false);
       loadData();
-    } catch (err) {
+    } catch {
       // Error handled by apiClient interceptor
     }
   };
@@ -72,7 +72,7 @@ export default function FarmaciaPage() {
       emitNotification(`Movimiento de stock registrado para ${selectedMed.nombre}.`, 'success');
       setShowStockModal(false);
       loadData();
-    } catch (err) {
+    } catch {
       // Error handled by interceptor
     }
   };

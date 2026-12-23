@@ -53,7 +53,7 @@ export default function DocumentosPage() {
       setLoading(true);
       const data = await documentosService.listarDocumentosPorPaciente(pacienteId);
       setDocumentos(data || []);
-    } catch (err) {
+    } catch {
       toast.error('Error al cargar documentos del paciente.');
     } finally {
       setLoading(false);
@@ -98,19 +98,19 @@ export default function DocumentosPage() {
         entidadOrigen: 'PACIENTE',
       });
       loadDocumentos(selectedPacienteId);
-    } catch (err) {
+    } catch {
       // Handled by Sonner in apiClient
     } finally {
       setUploading(false);
     }
   };
 
-  const handleDescargar = async (docId, nombreArchivo) => {
+  const handleDescargar = async (docId) => {
     try {
       toast.info('Generando URL de descarga segura (Presigned URL)...');
       const url = await documentosService.obtenerUrlDescarga(docId);
       window.open(url, '_blank');
-    } catch (err) {
+    } catch {
       toast.error('No se pudo generar la URL de descarga.');
     }
   };

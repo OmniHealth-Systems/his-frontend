@@ -38,7 +38,7 @@ const Añadirsede = () => {
         if (clinicasData.length > 0) {
           setFormData(prev => ({ ...prev, clinicaId: clinicasData[0].id }));
         }
-      } catch (err) {
+      } catch {
         setError('Error al cargar datos');
       } finally {
         setLoading(false);
@@ -115,7 +115,7 @@ const Añadirsede = () => {
       setLoading(true);
       await sedesService.eliminarSede(sedeId);
       setSedes(prev => prev.filter(s => s.id !== sedeId));
-    } catch (err) {
+    } catch {
       setError('Error al eliminar la sede');
     } finally {
       setLoading(false);
@@ -128,20 +128,20 @@ const Añadirsede = () => {
       setLoading(true);
       const data = await sedesService.verificarDisponibilidadSede(sedeId);
       setDisponibilidad(prev => ({ ...prev, [sedeId]: data }));
-    } catch (err) {
+    } catch {
       setError('Error al verificar disponibilidad');
     } finally {
       setLoading(false);
     }
   };
 
-  // Cambiar estado de una sede
-  const cambiarEstadoSede = async (sedeId, nuevoEstado) => {
+  // Cambiar estado de una sede (pendiente de enlazar a acción de tabla)
+  const _cambiarEstadoSede = async (sedeId, nuevoEstado) => {
     try {
       setLoading(true);
       const updatedSede = await sedesService.actualizarEstadoSede(sedeId, nuevoEstado);
       setSedes(prev => prev.map(s => s.id === sedeId ? updatedSede : s));
-    } catch (err) {
+    } catch {
       setError('Error al actualizar el estado');
     } finally {
       setLoading(false);

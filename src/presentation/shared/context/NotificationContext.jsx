@@ -2,7 +2,7 @@ import React, { createContext, useContext, useState, useCallback } from 'react';
 
 const NotificationContext = createContext(null);
 
-let notifyGlobal = (message, type = 'info') => {};
+let notifyGlobal = () => {};
 
 export const setGlobalNotifier = (fn) => {
   notifyGlobal = fn;

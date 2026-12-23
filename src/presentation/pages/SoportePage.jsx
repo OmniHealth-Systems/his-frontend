@@ -39,7 +39,6 @@ export default function SoportePage() {
   const [statusFilter, setStatusFilter] = useState('TODOS');
   const [priorityFilter, setPriorityFilter] = useState('TODOS');
   const [faqSearchQuery, setFaqSearchQuery] = useState('');
-  const [expandedFaqId, setExpandedFaqId] = useState(null);
 
   // Modales y Drawer
   const [showCreateTicketModal, setShowCreateTicketModal] = useState(false);
@@ -177,7 +176,7 @@ export default function SoportePage() {
           }
         ]);
       }
-    } catch (error) {
+    } catch {
       toast.error('Error al sincronizar datos de la Mesa de Ayuda');
     } finally {
       setLoading(false);
@@ -213,7 +212,7 @@ export default function SoportePage() {
         categoria: 'SOFTWARE_HIS'
       });
       loadData();
-    } catch (error) {
+    } catch {
       toast.error('No se pudo crear el ticket de soporte');
     } finally {
       setSubmittingTicket(false);
@@ -230,7 +229,7 @@ export default function SoportePage() {
       if (selectedTicket && selectedTicket.id === ticketId) {
         setSelectedTicket((prev) => ({ ...prev, estado: nuevoEstado }));
       }
-    } catch (error) {
+    } catch {
       toast.error('Error al actualizar el estado del ticket');
     }
   };
@@ -256,7 +255,7 @@ export default function SoportePage() {
         prev.map((t) => (t.id === selectedTicket.id ? updatedTicket : t))
       );
       setNewCommentText('');
-    } catch (error) {
+    } catch {
       toast.error('Error al enviar comentario');
     } finally {
       setSubmittingComment(false);
@@ -581,7 +580,6 @@ export default function SoportePage() {
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {filteredFaqs.map((faq) => {
-              const isExpanded = expandedFaqId === faq.id;
               return (
                 <div
                   key={faq.id}

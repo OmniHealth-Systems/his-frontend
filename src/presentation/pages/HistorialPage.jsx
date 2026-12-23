@@ -69,7 +69,7 @@ export default function HistorialPage() {
       if (pacData.status === 'fulfilled') {
         setPacienteActual(pacData.value);
       }
-    } catch (err) {
+    } catch {
       toast.error('Error al cargar el expediente clínico.');
     } finally {
       setLoading(false);
@@ -104,7 +104,7 @@ export default function HistorialPage() {
         doctorId: 1,
       });
       loadHistorial(selectedPacienteId);
-    } catch (err) {
+    } catch {
       // Handled by Sonner in apiClient
     } finally {
       setLoading(false);

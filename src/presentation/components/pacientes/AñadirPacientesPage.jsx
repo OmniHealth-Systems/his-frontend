@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { createPaciente } from '@/infrastructure/Services/pacientes.service';
 import Alert from '@/presentation/common/Alert';
 import '@/presentation/styles/paciente/AñadirPacientes.css';
@@ -32,7 +32,7 @@ const AñadirPacientesPage = ({ onSuccess, segurosMedicos }) => {
     });
 
     const [provinciasDisponibles, setProvinciasDisponibles] = useState([]);
-    const [segurosMedicosList, setSegurosMedicosList] = useState(segurosMedicos || []);  // Verifica la existencia de segurosMedicos
+    const [segurosMedicosList] = useState(segurosMedicos || []);  // Verifica la existencia de segurosMedicos
 
     // Cargar las provincias según el departamento
     const cargarProvincias = (departamento) => {
@@ -93,7 +93,7 @@ const AñadirPacientesPage = ({ onSuccess, segurosMedicos }) => {
             });
 
             if (onSuccess) onSuccess();
-        } catch (error) {
+        } catch {
             setAlert({
                 show: true,
                 type: 'error',

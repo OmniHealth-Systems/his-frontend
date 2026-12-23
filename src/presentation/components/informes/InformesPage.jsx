@@ -25,7 +25,7 @@ export default function InformesPage() {
   const [citaSeleccionada, setCitaSeleccionada] = useState(null);
   const [paciente, setPaciente] = useState(null);
   const [doctor, setDoctor] = useState(null);
-  const [historial, setHistorial] = useState([]);
+  const [, setHistorial] = useState([]);
   const [loading, setLoading] = useState(false);
   const [searching, setSearching] = useState(false);
 
@@ -47,7 +47,7 @@ export default function InformesPage() {
       } else {
         toast.success(`${citasEncontradas.length} cita(s) encontrada(s).`);
       }
-    } catch (err) {
+    } catch {
       toast.error('Error al buscar citas.');
     } finally {
       setSearching(false);
@@ -74,7 +74,7 @@ export default function InformesPage() {
       setDoctor(doctorData);
 
       toast.info(`Cita #${cita.id} seleccionada.`);
-    } catch (err) {
+    } catch {
       toast.error('Error al cargar detalles de la cita.');
     } finally {
       setLoading(false);
@@ -113,7 +113,7 @@ export default function InformesPage() {
       setPaciente(null);
       setDoctor(null);
       setHistorial([]);
-    } catch (err) {
+    } catch {
       // Handled by Sonner in apiClient
     } finally {
       setLoading(false);

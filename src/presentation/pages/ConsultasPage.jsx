@@ -5,10 +5,10 @@ import { getPacientes } from '@/infrastructure/Services/pacientes.service';
 import { getDoctores } from '@/infrastructure/Services/usuarios.service';
 
 export default function ConsultasPage() {
-  const { user } = useAuth0();
+  useAuth0();
   const [consultas, setConsultas] = useState([]);
-  const [pacientes, setPacientes] = useState([]);
-  const [doctores, setDoctores] = useState([]);
+  const [, setPacientes] = useState([]);
+  const [, setDoctores] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
   const [notification, setNotification] = useState(null);
@@ -77,7 +77,7 @@ export default function ConsultasPage() {
       });
       setShowModal(false);
       loadData();
-    } catch (error) {
+    } catch {
       setNotification({
         type: 'error',
         message: 'Error al registrar la consulta médica.'

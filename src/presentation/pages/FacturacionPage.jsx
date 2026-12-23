@@ -50,7 +50,7 @@ export default function FacturacionPage() {
       emitNotification('Comprobante emitido con éxito. Evento emitido a Confluent Kafka.', 'success');
       setShowModal(false);
       loadData();
-    } catch (err) {
+    } catch {
       // Handled by global interceptor
     }
   };
@@ -62,7 +62,7 @@ export default function FacturacionPage() {
       emitNotification(`Pago procesado para comprobante ${selectedComp.numeroComprobante}. Evento PagoRealizadoEvent emitido a Kafka.`, 'success');
       setShowPayModal(false);
       loadData();
-    } catch (err) {
+    } catch {
       // Handled by global interceptor
     }
   };

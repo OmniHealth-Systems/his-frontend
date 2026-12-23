@@ -29,7 +29,7 @@ export default function POSFarmaciaPage() {
   const [loading, setLoading] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [ticketEmitido, setTicketEmitido] = useState(null);
-  const [ventasRecientes, setVentasRecientes] = useState([]);
+  const [, setVentasRecientes] = useState([]);
 
   const loadData = async () => {
     try {
@@ -168,7 +168,7 @@ export default function POSFarmaciaPage() {
 
       setCarrito([]);
       loadData();
-    } catch (err) {
+    } catch {
       // Handled by Sonner in apiClient
     } finally {
       setProcessing(false);

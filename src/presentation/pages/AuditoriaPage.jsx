@@ -27,7 +27,7 @@ export default function AuditoriaPage() {
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTipoEvento, setSelectedTipoEvento] = useState('TODOS');
-  const [selectedTopicoKafka, setSelectedTopicoKafka] = useState('TODOS');
+  const [selectedTopicoKafka] = useState('TODOS');
   const [selectedLogForJson, setSelectedLogForJson] = useState(null);
   const [copied, setCopied] = useState(false);
 
@@ -146,7 +146,7 @@ export default function AuditoriaPage() {
       } else {
         setLogs(data);
       }
-    } catch (error) {
+    } catch {
       toast.error('Error al sincronizar pistas de auditoría criptográfica');
     } finally {
       setLoading(false);

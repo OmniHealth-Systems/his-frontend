@@ -76,7 +76,7 @@ const PacientesPage = () => {
       try {
         await deletePaciente(confirmDialog.patientId);
         setAlert({ show: true, type: "success", message: "Paciente eliminado correctamente." });
-      } catch (error) {
+      } catch {
         setAlert({ show: true, type: "error", message: "Error al eliminar el paciente." });
       } finally {
         closeConfirmDialog();

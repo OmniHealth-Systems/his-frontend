@@ -160,7 +160,7 @@ export default function LogisticaPage() {
       } else {
         setInsumos(data);
       }
-    } catch (error) {
+    } catch {
       toast.error('No se pudo sincronizar el inventario hospitalario');
     } finally {
       setLoading(false);
@@ -201,7 +201,7 @@ export default function LogisticaPage() {
         sedeId: 1
       });
       loadInsumos();
-    } catch (error) {
+    } catch {
       toast.error('Error al registrar insumo médico');
     } finally {
       setSubmitting(false);
@@ -223,7 +223,7 @@ export default function LogisticaPage() {
       toast.success(`Movimiento de ${movementForm.tipo} registrado correctamente`);
       setShowMovementModal(false);
       loadInsumos();
-    } catch (error) {
+    } catch {
       toast.error('Error al registrar el movimiento de stock');
     } finally {
       setSubmitting(false);
