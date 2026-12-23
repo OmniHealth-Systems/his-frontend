@@ -1,36 +1,44 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { Route, Routes, Navigate } from 'react-router-dom';
 import { Auth0Provider } from '@auth0/auth0-react';
 import AppLayout from './presentation/layouts/AppLayout';
 import ProtectedRoute from './infrastructure/Config/ProtectedRoute';
 import Auth0TokenBridge from './infrastructure/Config/Auth0TokenBridge';
+import RouteSkeleton from './presentation/common/RouteSkeleton';
 
-// Pages
+// Páginas críticas cargadas de inmediato
 import Login from './presentation/pages/LoginPage';
-import CitasPage from './presentation/components/citas/CitasPage';
-import TurnoPage from './presentation/pages/TurnoPage';
-import ConsultasPage from './presentation/pages/ConsultasPage';
-import LaboratorioPage from './presentation/pages/LaboratorioPage';
-import PacientesPage from './presentation/pages/PacientesPage';
-import AñadirPacientesPage from './presentation/components/pacientes/AñadirPacientesPage';
-import FarmaciaPage from './presentation/pages/FarmaciaPage';
-import FacturacionPage from './presentation/pages/FacturacionPage';
-import MedicosPage from './presentation/pages/MedicosPage';
-import EspecialidadesPage from './presentation/components/medico/EspecialidadesPage';
-import ClinicasPage from './presentation/components/clinica/clinicaPage';
-import InformesPage from './presentation/components/informes/InformesPage';
 import NotFoundPage from './presentation/pages/NotFoundPage';
 
-// Fase 3: Nuevas Páginas de Microservicios
-import HistorialPage from './presentation/pages/HistorialPage';
-import DocumentosPage from './presentation/pages/DocumentosPage';
-import POSFarmaciaPage from './presentation/pages/POSFarmaciaPage';
-import LogisticaPage from './presentation/pages/LogisticaPage';
-import SoportePage from './presentation/pages/SoportePage';
-import AuditoriaPage from './presentation/pages/AuditoriaPage';
+// Carga diferida por módulo (code-splitting)
+const CitasPage = lazy(() => import('./presentation/components/citas/CitasPage'));
+const TurnoPage = lazy(() => import('./presentation/pages/TurnoPage'));
+const ConsultasPage = lazy(() => import('./presentation/pages/ConsultasPage'));
+const LaboratorioPage = lazy(() => import('./presentation/pages/LaboratorioPage'));
+const PacientesPage = lazy(() => import('./presentation/pages/PacientesPage'));
+const AñadirPacientesPage = lazy(() => import('./presentation/components/pacientes/AñadirPacientesPage'));
+const FarmaciaPage = lazy(() => import('./presentation/pages/FarmaciaPage'));
+const FacturacionPage = lazy(() => import('./presentation/pages/FacturacionPage'));
+const MedicosPage = lazy(() => import('./presentation/pages/MedicosPage'));
+const EspecialidadesPage = lazy(() => import('./presentation/components/medico/EspecialidadesPage'));
+const ClinicasPage = lazy(() => import('./presentation/components/clinica/clinicaPage'));
+const InformesPage = lazy(() => import('./presentation/components/informes/InformesPage'));
+const HistorialPage = lazy(() => import('./presentation/pages/HistorialPage'));
+const DocumentosPage = lazy(() => import('./presentation/pages/DocumentosPage'));
+const POSFarmaciaPage = lazy(() => import('./presentation/pages/POSFarmaciaPage'));
+const LogisticaPage = lazy(() => import('./presentation/pages/LogisticaPage'));
+const SoportePage = lazy(() => import('./presentation/pages/SoportePage'));
+const AuditoriaPage = lazy(() => import('./presentation/pages/AuditoriaPage'));
 
 const auth0Domain = import.meta.env.VITE_AUTH0_DOMAIN || 'TU_DOMAIN_AQUI';
 const auth0ClientId = import.meta.env.VITE_AUTH0_CLIENT_ID || 'TU_CLIENT_ID_AQUI';
+
+const withLazy = (PageComponent) =>
+  React.createElement(
+    Suspense,
+    { fallback: React.createElement(RouteSkeleton) },
+    React.createElement(PageComponent),
+  );
 
 const App = () => {
   return (
@@ -57,59 +65,74 @@ const App = () => {
             {/* Redirección Raíz */}
             <Route path="/" element={<Navigate to="/citas" replace />} />
             <Route path="/home" element={<Navigate to="/citas" replace />} />
+            <Route path="/dashboard" element={<Navigate to="/citas" replace />} />
 
             {/* Core Clínico */}
-            <Route path="/citas" element={<CitasPage />} />
-            <Route path="/turno" element={<TurnoPage />} />
-            <Route path="/consultas" element={<ConsultasPage />} />
-            <Route path="/laboratorio" element={<LaboratorioPage />} />
-            <Route path="/historial-clinico" element={<HistorialPage />} />
+            <Route path="/citas" element={withLazy(CitasPage)} />
+            <Route path="/appointments" element={<Navigate to="/citas" replace />} />
+            <Route path="/turno" element={withLazy(TurnoPage)} />
+            <Route path="/consultas" element={withLazy(ConsultasPage)} />
+            <Route path="/consultations" element={<Navigate to="/consultas" replace />} />
+            <Route path="/laboratorio" element={withLazy(LaboratorioPage)} />
+            <Route path="/laboratory" element={<Navigate to="/laboratorio" replace />} />
+            <Route path="/historial-clinico" element={withLazy(HistorialPage)} />
             <Route path="/historial" element={<Navigate to="/historial-clinico" replace />} />
-            <Route path="/documentos" element={<DocumentosPage />} />
+            <Route path="/medical-records" element={<Navigate to="/historial-clinico" replace />} />
+            <Route path="/documentos" element={withLazy(DocumentosPage)} />
 
             {/* Gestión de Pacientes */}
-            <Route path="/pacientes" element={<PacientesPage />} />
+            <Route path="/pacientes" element={withLazy(PacientesPage)} />
+            <Route path="/patients" element={<Navigate to="/pacientes" replace />} />
             <Route path="/listadopacientes" element={<Navigate to="/pacientes" replace />} />
-            <Route path="/anadirpacientes" element={<AñadirPacientesPage />} />
+            <Route path="/anadirpacientes" element={withLazy(AñadirPacientesPage)} />
+            <Route path="/patients/new" element={<Navigate to="/anadirpacientes" replace />} />
 
             {/* Farmacia, POS & Suministros */}
-            <Route path="/farmacia" element={<FarmaciaPage />} />
-            <Route path="/farmacia/pos" element={<POSFarmaciaPage />} />
+            <Route path="/farmacia" element={withLazy(FarmaciaPage)} />
+            <Route path="/pharmacy" element={<Navigate to="/farmacia" replace />} />
+            <Route path="/farmacia/pos" element={withLazy(POSFarmaciaPage)} />
+            <Route path="/pharmacy/pos" element={<Navigate to="/farmacia/pos" replace />} />
             <Route path="/pos" element={<Navigate to="/farmacia/pos" replace />} />
-            <Route path="/logistica" element={<LogisticaPage />} />
+            <Route path="/logistica" element={withLazy(LogisticaPage)} />
             <Route path="/insumos" element={<Navigate to="/logistica" replace />} />
 
             {/* Mesa de Ayuda & Soporte TI */}
-            <Route path="/soporte" element={<SoportePage />} />
+            <Route path="/soporte" element={withLazy(SoportePage)} />
+            <Route path="/support" element={<Navigate to="/soporte" replace />} />
             <Route path="/helpdesk" element={<Navigate to="/soporte" replace />} />
 
             {/* Finanzas & Facturación */}
-            <Route path="/facturacion" element={<FacturacionPage />} />
+            <Route path="/facturacion" element={withLazy(FacturacionPage)} />
+            <Route path="/billing" element={<Navigate to="/facturacion" replace />} />
 
             {/* Informes Médicos */}
-            <Route path="/informes" element={<InformesPage />} />
+            <Route path="/informes" element={withLazy(InformesPage)} />
+            <Route path="/reports" element={<Navigate to="/informes" replace />} />
 
             {/* Directorio Médico y Especialidades (Requiere Rol Admin / Superadmin) */}
             <Route
               path="/medicos"
               element={
                 <ProtectedRoute requiredRole="admin">
-                  <MedicosPage />
+                  {withLazy(MedicosPage)}
                 </ProtectedRoute>
               }
             />
+            <Route path="/doctors" element={<Navigate to="/medicos" replace />} />
             <Route path="/listademedicos" element={<Navigate to="/medicos" replace />} />
-            <Route path="/especialidades" element={<EspecialidadesPage />} />
+            <Route path="/especialidades" element={withLazy(EspecialidadesPage)} />
+            <Route path="/specialties" element={<Navigate to="/especialidades" replace />} />
 
             {/* Sedes Clínicas (Solo Superadmin) */}
             <Route
               path="/clinica"
               element={
                 <ProtectedRoute requiredRole="superadmin">
-                  <ClinicasPage />
+                  {withLazy(ClinicasPage)}
                 </ProtectedRoute>
               }
             />
+            <Route path="/clinics" element={<Navigate to="/clinica" replace />} />
             <Route path="/sedes" element={<Navigate to="/clinica" replace />} />
             <Route path="/añadirsede" element={<Navigate to="/clinica" replace />} />
 
@@ -118,10 +141,11 @@ const App = () => {
               path="/auditoria"
               element={
                 <ProtectedRoute requiredRole="superadmin">
-                  <AuditoriaPage />
+                  {withLazy(AuditoriaPage)}
                 </ProtectedRoute>
               }
             />
+            <Route path="/audit" element={<Navigate to="/auditoria" replace />} />
             <Route path="/logs" element={<Navigate to="/auditoria" replace />} />
           </Route>
 

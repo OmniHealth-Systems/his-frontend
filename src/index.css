@@ -1,36 +1,144 @@
-@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400;1,600&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap');
 @import "tailwindcss";
 
 :root {
-  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+
+  /* OmniHIS — Tokens semánticos institucionales (hospitalario) */
+  --his-bg: #f8fafc;
+  --his-surface: #ffffff;
+  --his-surface-subtle: #f1f5f9;
+  --his-border: #e2e8f0;
+  --his-border-strong: #cbd5e1;
+  --his-text: #0f172a;
+  --his-text-secondary: #475569;
+  --his-text-muted: #64748b;
+
+  /* Acento clínico (sky/teal institucional) */
+  --his-primary: #0369a1;
+  --his-primary-hover: #075985;
+  --his-primary-soft: #f0f9ff;
+  --his-primary-border: #bae6fd;
+
+  /* Estados semánticos */
+  --his-success: #047857;
+  --his-success-soft: #ecfdf5;
+  --his-warning: #b45309;
+  --his-warning-soft: #fffbeb;
+  --his-danger: #b91c1c;
+  --his-danger-soft: #fef2f2;
+  --his-info: #0369a1;
+  --his-info-soft: #f0f9ff;
+
+  /* Radios concéntricos */
+  --his-radius-card: 16px;
+  --his-radius-control: 10px;
+  --his-radius-pill: 9999px;
+
+  /* Foco accesible WCAG 2.2 AA */
+  --his-focus-ring: 0 0 0 3px rgba(3, 105, 161, 0.35);
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   margin: 0;
   padding: 0;
   font-family: var(--font-sans);
-  background-color: #f8fafc; /* Slate 50 */
-  color: #0f172a; /* Slate 900 */
+  background-color: var(--his-bg);
+  color: var(--his-text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
+  overflow-x: hidden;
 }
 
-/* Custom subtle medical scrollbars */
+/* Foco de teclado consistente y de alto contraste */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--his-primary);
+  outline-offset: 2px;
+  box-shadow: var(--his-focus-ring);
+}
+
+/* Skip link accesible para navegación por teclado */
+.his-skip-link {
+  position: fixed;
+  top: -100%;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.625rem 1rem;
+  border-radius: var(--his-radius-control);
+  background: var(--his-primary);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.25);
+}
+
+.his-skip-link:focus {
+  top: 0.75rem;
+}
+
+/* Esqueleto de revelación con dimensiones estables */
+@keyframes his-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.his-skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--his-surface-subtle) 25%,
+    #e2e8f0 50%,
+    var(--his-surface-subtle) 75%
+  );
+  background-size: 200% 100%;
+  animation: his-shimmer 1.6s ease-in-out infinite;
+  border-radius: 8px;
+}
+
+/* Scrollbars sutiles */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #f1f5f9;
+  background: var(--his-surface-subtle);
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
+  background: var(--his-border-strong);
+  border-radius: var(--his-radius-pill);
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
+}
+
+/* Respetar preferencia del sistema operativo para movimiento reducido */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+
+  .his-skeleton {
+    animation: none;
+    background: var(--his-surface-subtle);
+  }
 }
