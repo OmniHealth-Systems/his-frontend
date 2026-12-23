@@ -1,12 +1,33 @@
-# React + Vite
+# OmniHealth HIS — Frontend Web
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Aplicación web frontend del **Sistema de Información Hospitalaria (HIS)** desarrollada para la organización **OmniHealth-Systems** (`his-frontend`).
 
-Currently, two official plugins are available:
+## Stack tecnológico
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+- **UI & Build:** React 19, Vite 6 (SWC), Tailwind CSS 4.
+- **Ruteo & Red:** React Router DOM 7, Axios.
+- **Autenticación:** Auth0 (`@auth0/auth0-react`).
+- **Notificaciones & Iconos:** Sonner, Lucide React, React Icons.
 
-## Expanding the ESLint configuration
+## Variables de entorno
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+Copia `.env.example` a `.env` y define los valores correspondientes a tu entorno (no subas `.env` a Git):
+
+- Configuración de Auth0 y URL base de API Gateway (`his-backend`).
+
+## Comandos principales
+
+```bash
+npm ci          # Instalar dependencias reproducibles
+npm run dev     # Servidor de desarrollo local
+npm run lint    # Análisis estático con ESLint
+npm run build   # Compilación de producción
+npm run preview # Vista previa local del build
+```
+
+## Arquitectura y backend relacionado
+
+- Backend de microservicios: `OmniHealth-Systems/his-backend` (API Gateway, Config Server, Eureka y 16 microservicios de dominio en Java 21 / Spring Boot 3.4.6 / Spring Cloud 2024.0.1).
+- Despliegue frontend configurado para Vercel (`vercel.json`).
+
+> *Nota:* Este proyecto no certifica cumplimiento normativo sanitario en producción sin auditoría legal y de seguridad específica.
