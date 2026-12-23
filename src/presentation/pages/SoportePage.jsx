@@ -112,7 +112,7 @@ export default function SoportePage() {
           },
           {
             id: 'TICK-8023',
-            titulo: 'Latencia intermitente en sincronización de Kafka Farmacia',
+            titulo: 'Latencia intermitente en sincronización de inventario Farmacia',
             descripcion: 'Las recetas despachadas demoran ~15 segundos en reflejar la deducción de stock en el inventario.',
             prioridad: 'CRITICA',
             categoria: 'SOFTWARE_HIS',
@@ -166,7 +166,7 @@ export default function SoportePage() {
             id: '3',
             categoria: 'Farmacia & Recetas',
             pregunta: '¿Cómo funciona la deducción automática de stock en el POS?',
-            respuesta: 'Al finalizar la venta o despacho en POS Farmacia, el sistema emite un evento Kafka que descuenta inmediatamente las unidades del almacén y notifica si el inventario llega a nivel crítico.'
+            respuesta: 'Al finalizar la venta o despacho en POS Farmacia, el sistema descuenta automáticamente las unidades del almacén y notifica si el inventario llega a nivel crítico.'
           },
           {
             id: '4',

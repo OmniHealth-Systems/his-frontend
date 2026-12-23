@@ -155,7 +155,7 @@ export default function POSFarmaciaPage() {
 
       const result = await farmaciaService.procesarVentaPOS(ventaPayload);
       toast.success('Venta de Farmacia Procesada', {
-        description: `Ticket #${result?.numeroTicket || 'POS-OK'} emitido. Evento Kafka de deducción de stock despachado.`,
+        description: `Ticket #${result?.numeroTicket || 'POS-OK'} emitido. Inventario actualizado automáticamente.`,
       });
 
       setTicketEmitido({
@@ -380,7 +380,7 @@ export default function POSFarmaciaPage() {
               className="w-full py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white font-bold text-xs transition-all shadow-md shadow-emerald-600/20 inline-flex items-center justify-center gap-2"
             >
               {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
-              <span>Emitir Ticket y Despachar (Kafka)</span>
+              <span>Emitir Ticket y Despachar</span>
             </button>
           </div>
         </div>
@@ -414,7 +414,7 @@ export default function POSFarmaciaPage() {
               <span className="text-emerald-700">S/. {Number(ticketEmitido.totalVenta).toFixed(2)}</span>
             </div>
 
-            <p className="text-[10px] text-slate-400">Método: {ticketEmitido.metodoPago} • Evento Kafka emitido</p>
+            <p className="text-[10px] text-slate-400">Método: {ticketEmitido.metodoPago} • Stock actualizado</p>
 
             <div className="flex gap-2 pt-2">
               <button
