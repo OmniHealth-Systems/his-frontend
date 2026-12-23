@@ -1,10 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { getMedicamentos, createMedicamento, registrarMovimientoStock } from '@/infrastructure/Services/farmacia.service';
+import { Pill, Plus, RefreshCw, PackagePlus, AlertTriangle, X } from 'lucide-react';
+import {
+  getMedicamentos,
+  createMedicamento,
+  registrarMovimientoStock,
+} from '@/infrastructure/Services/farmacia.service';
 import { emitNotification } from '@/presentation/shared/context/NotificationContext';
+import PageHeader from '@/presentation/common/PageHeader';
+import EmptyState from '@/presentation/common/EmptyState';
+import StatusBadge from '@/presentation/common/StatusBadge';
 
 export default function FarmaciaPage() {
   const [medicamentos, setMedicamentos] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
   const [showStockModal, setShowStockModal] = useState(false);
   const [selectedMed, setSelectedMed] = useState(null);
@@ -16,15 +25,15 @@ export default function FarmaciaPage() {
     presentacion: 'Tabletas 500mg',
     stockActual: 100,
     stockMinimo: 20,
-    precioUnitario: 12.50,
+    precioUnitario: 12.5,
     lote: 'LT-2026',
-    fechaVencimiento: '2027-12-31'
+    fechaVencimiento: '2027-12-31',
   });
 
   const [stockForm, setStockForm] = useState({
     cantidad: 10,
     tipo: 'ENTRADA_COMPRA',
-    motivo: 'Abastecimiento periódico de inventario'
+    motivo: 'Abastecimiento periódico de inventario',
   });
 
   const loadData = async () => {
@@ -43,37 +52,55 @@ export default function FarmaciaPage() {
     loadData();
   }, []);
 
+  useEffect(() => {
+    if (!showAddModal && !showStockModal) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setShowAddModal(false);
+        setShowStockModal(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [showAddModal, showStockModal]);
+
   const handleCreateMed = async (e) => {
     e.preventDefault();
+    setSaving(true);
     try {
       await createMedicamento({
         ...newMedForm,
         stockActual: Number(newMedForm.stockActual),
         stockMinimo: Number(newMedForm.stockMinimo),
-        precioUnitario: Number(newMedForm.precioUnitario)
+        precioUnitario: Number(newMedForm.precioUnitario),
       });
       emitNotification('Medicamento creado y registrado en inventario.', 'success');
       setShowAddModal(false);
       loadData();
     } catch {
       // Error handled by apiClient interceptor
+    } finally {
+      setSaving(false);
     }
   };
 
   const handleStockMovement = async (e) => {
     e.preventDefault();
+    setSaving(true);
     try {
       await registrarMovimientoStock({
         medicamentoId: selectedMed.id,
         cantidad: Number(stockForm.cantidad),
         tipo: stockForm.tipo,
-        motivo: stockForm.motivo
+        motivo: stockForm.motivo,
       });
       emitNotification(`Movimiento de stock registrado para ${selectedMed.nombre}.`, 'success');
       setShowStockModal(false);
       loadData();
     } catch {
       // Error handled by interceptor
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -82,226 +109,290 @@ export default function FarmaciaPage() {
     setStockForm({
       cantidad: 10,
       tipo: 'ENTRADA_COMPRA',
-      motivo: 'Abastecimiento de stock'
+      motivo: 'Abastecimiento de stock',
     });
     setShowStockModal(true);
   };
 
+  const bajoStockCount = medicamentos.filter((m) => m.stockActual <= m.stockMinimo).length;
+
   return (
-    <div style={{ padding: '2rem', maxWidth: '1200px', margin: '0 auto', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <div>
-          <h1 style={{ fontSize: '1.8rem', fontWeight: 'bold', color: '#0f172a' }}>💊 Core Logística: Farmacia e Inventario</h1>
-          <p style={{ color: '#64748b', fontSize: '0.95rem' }}>Control de Stock, Trazabilidad de Lotes y Deducción Automática por Recetas (Kafka)</p>
-        </div>
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <button
-            onClick={() => setShowAddModal(true)}
-            style={{
-              background: '#0284c7',
-              color: 'white',
-              padding: '0.65rem 1.25rem',
-              borderRadius: '8px',
-              border: 'none',
-              fontWeight: '600',
-              cursor: 'pointer'
-            }}
-          >
-            + Nuevo Medicamento
-          </button>
-          <button
-            onClick={loadData}
-            style={{
-              background: '#f1f5f9',
-              color: '#334155',
-              padding: '0.65rem 1rem',
-              borderRadius: '8px',
-              border: '1px solid #cbd5e1',
-              fontWeight: '600',
-              cursor: 'pointer'
-            }}
-          >
-            🔄 Refrescar
-          </button>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        icon={Pill}
+        title="Farmacia e Inventario"
+        subtitle="Control de stock, trazabilidad de lotes y movimientos de medicamentos."
+        badge={
+          !loading && bajoStockCount > 0 ? (
+            <StatusBadge variant="danger">
+              <AlertTriangle className="w-3 h-3" aria-hidden="true" />
+              {bajoStockCount} bajo stock
+            </StatusBadge>
+          ) : !loading ? (
+            <StatusBadge variant="info">
+              {medicamentos.length} {medicamentos.length === 1 ? 'producto' : 'productos'}
+            </StatusBadge>
+          ) : null
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={loadData}
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 text-sm font-semibold transition-colors"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              Actualizar
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowAddModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold transition-colors"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              Nuevo medicamento
+            </button>
+          </>
+        }
+      />
 
       {loading ? (
-        <p>Cargando inventario de farmacia...</p>
+        <div
+          role="status"
+          aria-busy="true"
+          className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3"
+        >
+          {[0, 1, 2, 3, 4].map((row) => (
+            <div key={row} className="his-skeleton h-12 w-full rounded-xl" />
+          ))}
+        </div>
+      ) : medicamentos.length === 0 ? (
+        <EmptyState
+          icon={Pill}
+          title="No hay medicamentos registrados"
+          description="Agrega el primer producto al inventario de farmacia para controlar lotes, precios y stock mínimo."
+          action={
+            <button
+              type="button"
+              onClick={() => setShowAddModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold transition-colors"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              Registrar medicamento
+            </button>
+          }
+        />
       ) : (
-        <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-              <tr>
-                <th style={{ padding: '1rem' }}>Código</th>
-                <th style={{ padding: '1rem' }}>Medicamento</th>
-                <th style={{ padding: '1rem' }}>Presentación</th>
-                <th style={{ padding: '1rem' }}>Stock Actual</th>
-                <th style={{ padding: '1rem' }}>Precio Unit.</th>
-                <th style={{ padding: '1rem' }}>Lote / Vencimiento</th>
-                <th style={{ padding: '1rem' }}>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {medicamentos.length === 0 ? (
-                <tr>
-                  <td colSpan="7" style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>
-                    No hay medicamentos registrados en farmacia.
-                  </td>
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[820px]">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th className="px-4 py-3">Código</th>
+                  <th className="px-4 py-3">Medicamento</th>
+                  <th className="px-4 py-3">Presentación</th>
+                  <th className="px-4 py-3">Stock</th>
+                  <th className="px-4 py-3">Precio Unit.</th>
+                  <th className="px-4 py-3">Lote / Vence</th>
+                  <th className="px-4 py-3 text-right">Acciones</th>
                 </tr>
-              ) : (
-                medicamentos.map((m) => {
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-sm">
+                {medicamentos.map((m) => {
                   const bajoStock = m.stockActual <= m.stockMinimo;
                   return (
-                    <tr key={m.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                      <td style={{ padding: '1rem', fontWeight: 'bold' }}>{m.codigo}</td>
-                      <td style={{ padding: '1rem' }}>
-                        <div style={{ fontWeight: '600', color: '#0f172a' }}>{m.nombre}</div>
-                        <div style={{ fontSize: '0.8rem', color: '#64748b' }}>{m.principioActivo}</div>
+                    <tr key={m.id} className="hover:bg-slate-50/70 transition-colors">
+                      <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-700 whitespace-nowrap">
+                        {m.codigo}
                       </td>
-                      <td style={{ padding: '1rem' }}>{m.presentacion || 'N/A'}</td>
-                      <td style={{ padding: '1rem' }}>
-                        <span style={{
-                          padding: '0.25rem 0.6rem',
-                          borderRadius: '6px',
-                          fontSize: '0.85rem',
-                          fontWeight: '700',
-                          background: bajoStock ? '#fee2e2' : '#dcfce7',
-                          color: bajoStock ? '#991b1b' : '#166534'
-                        }}>
-                          {m.stockActual} unid. {bajoStock && '⚠️ (Bajo Stock)'}
-                        </span>
+                      <td className="px-4 py-3">
+                        <div className="font-semibold text-slate-900">{m.nombre}</div>
+                        {m.principioActivo && (
+                          <div className="text-xs text-slate-500">{m.principioActivo}</div>
+                        )}
                       </td>
-                      <td style={{ padding: '1rem', fontWeight: '600' }}>S/. {Number(m.precioUnitario).toFixed(2)}</td>
-                      <td style={{ padding: '1rem', fontSize: '0.85rem', color: '#64748b' }}>
-                        {m.lote || 'LT-GEN'} ({m.fechaVencimiento || '2027'})
+                      <td className="px-4 py-3 text-slate-700 whitespace-nowrap">
+                        {m.presentacion || 'N/A'}
                       </td>
-                      <td style={{ padding: '1rem' }}>
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        <StatusBadge variant={bajoStock ? 'danger' : 'success'}>
+                          {bajoStock && <AlertTriangle className="w-3 h-3" aria-hidden="true" />}
+                          {m.stockActual} unid.
+                        </StatusBadge>
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap tabular-nums">
+                        S/ {Number(m.precioUnitario).toFixed(2)}
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">
+                        {m.lote || 'LT-GEN'} · {m.fechaVencimiento || '2027'}
+                      </td>
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
                         <button
+                          type="button"
                           onClick={() => openStockModal(m)}
-                          style={{
-                            background: '#0ea5e9',
-                            color: 'white',
-                            border: 'none',
-                            padding: '0.4rem 0.8rem',
-                            borderRadius: '6px',
-                            cursor: 'pointer',
-                            fontSize: '0.85rem'
-                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold transition-colors"
                         >
-                          📦 Ajustar Stock
+                          <PackagePlus className="w-3.5 h-3.5" aria-hidden="true" />
+                          Ajustar stock
                         </button>
                       </td>
                     </tr>
                   );
-                })
-              )}
-            </tbody>
-          </table>
+                })}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {/* Modal Nuevo Medicamento */}
       {showAddModal && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000
-        }}>
-          <div style={{ background: 'white', padding: '2rem', borderRadius: '12px', width: '90%', maxWidth: '600px' }}>
-            <h2 style={{ fontSize: '1.3rem', fontWeight: 'bold', marginBottom: '1rem' }}>Registrar Nuevo Medicamento</h2>
-            <form onSubmit={handleCreateMed} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '1rem' }}>
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="med-add-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowAddModal(false);
+          }}
+        >
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-xl p-6">
+            <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+              <h2 id="med-add-title" className="text-lg font-bold text-slate-900">
+                Registrar nuevo medicamento
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                aria-label="Cerrar modal"
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateMed} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Código *</label>
+                  <label htmlFor="med-codigo" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Código *
+                  </label>
                   <input
+                    id="med-codigo"
                     type="text"
                     required
                     value={newMedForm.codigo}
                     onChange={(e) => setNewMedForm({ ...newMedForm, codigo: e.target.value })}
-                    style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                     placeholder="MED-001"
                   />
                 </div>
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Nombre Comercial *</label>
+                <div className="sm:col-span-2">
+                  <label htmlFor="med-nombre" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Nombre comercial *
+                  </label>
                   <input
+                    id="med-nombre"
                     type="text"
                     required
                     value={newMedForm.nombre}
                     onChange={(e) => setNewMedForm({ ...newMedForm, nombre: e.target.value })}
-                    style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                     placeholder="Amoxicilina 500mg"
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Principio Activo</label>
+                  <label htmlFor="med-principio" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Principio activo
+                  </label>
                   <input
+                    id="med-principio"
                     type="text"
                     value={newMedForm.principioActivo}
-                    onChange={(e) => setNewMedForm({ ...newMedForm, principioActivo: e.target.value })}
-                    style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                    onChange={(e) =>
+                      setNewMedForm({ ...newMedForm, principioActivo: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                     placeholder="Amoxicilina Trihidrato"
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Presentación</label>
+                  <label htmlFor="med-presentacion" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Presentación
+                  </label>
                   <input
+                    id="med-presentacion"
                     type="text"
                     value={newMedForm.presentacion}
                     onChange={(e) => setNewMedForm({ ...newMedForm, presentacion: e.target.value })}
-                    style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                     placeholder="Caja x 30 tabletas"
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Stock Inicial</label>
+                  <label htmlFor="med-stock" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Stock inicial
+                  </label>
                   <input
+                    id="med-stock"
                     type="number"
+                    min="0"
                     value={newMedForm.stockActual}
                     onChange={(e) => setNewMedForm({ ...newMedForm, stockActual: e.target.value })}
-                    style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Stock Mínimo</label>
+                  <label htmlFor="med-min" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Stock mínimo
+                  </label>
                   <input
+                    id="med-min"
                     type="number"
+                    min="0"
                     value={newMedForm.stockMinimo}
                     onChange={(e) => setNewMedForm({ ...newMedForm, stockMinimo: e.target.value })}
-                    style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Precio Unit. (S/.)</label>
+                  <label htmlFor="med-precio" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Precio unit. (S/)
+                  </label>
                   <input
+                    id="med-precio"
                     type="number"
                     step="0.10"
+                    min="0"
                     value={newMedForm.precioUnitario}
-                    onChange={(e) => setNewMedForm({ ...newMedForm, precioUnitario: e.target.value })}
-                    style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                    onChange={(e) =>
+                      setNewMedForm({ ...newMedForm, precioUnitario: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowAddModal(false)}
-                  style={{ padding: '0.5rem 1rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: 'white', cursor: 'pointer' }}
+                  className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  style={{ padding: '0.5rem 1.5rem', borderRadius: '6px', border: 'none', background: '#0284c7', color: 'white', fontWeight: '600', cursor: 'pointer' }}
+                  disabled={saving}
+                  className="px-5 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors"
                 >
-                  Guardar Medicamento
+                  {saving ? 'Guardando...' : 'Guardar medicamento'}
                 </button>
               </div>
             </form>
@@ -309,68 +400,96 @@ export default function FarmaciaPage() {
         </div>
       )}
 
-      {/* Modal Ajuste de Stock */}
       {showStockModal && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000
-        }}>
-          <div style={{ background: 'white', padding: '2rem', borderRadius: '12px', width: '90%', maxWidth: '480px' }}>
-            <h2 style={{ fontSize: '1.3rem', fontWeight: 'bold', marginBottom: '0.5rem' }}>Movimiento de Inventario</h2>
-            <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '1rem' }}>
-              Medicamento: <strong>{selectedMed?.nombre}</strong> (Stock actual: {selectedMed?.stockActual})
-            </p>
-
-            <form onSubmit={handleStockMovement} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="stock-modal-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowStockModal(false);
+          }}
+        >
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-md p-6">
+            <div className="flex items-start justify-between pb-4 mb-4 border-b border-slate-100">
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Tipo de Movimiento</label>
+                <h2 id="stock-modal-title" className="text-lg font-bold text-slate-900">
+                  Movimiento de inventario
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {selectedMed?.nombre} — stock actual: {selectedMed?.stockActual}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowStockModal(false)}
+                aria-label="Cerrar modal"
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <form onSubmit={handleStockMovement} className="space-y-4">
+              <div>
+                <label htmlFor="stock-tipo" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Tipo de movimiento
+                </label>
                 <select
+                  id="stock-tipo"
                   value={stockForm.tipo}
                   onChange={(e) => setStockForm({ ...stockForm, tipo: e.target.value })}
-                  style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                 >
-                  <option value="ENTRADA_COMPRA">📥 Entrada por Compra / Proveedor</option>
-                  <option value="SALIDA_MANUAL">📤 Salida Manual / Merma</option>
-                  <option value="AJUSTE_INVENTARIO">⚙️ Ajuste de Auditoría Física</option>
+                  <option value="ENTRADA_COMPRA">Entrada por compra / proveedor</option>
+                  <option value="SALIDA_MANUAL">Salida manual / merma</option>
+                  <option value="AJUSTE_INVENTARIO">Ajuste de auditoría física</option>
                 </select>
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Cantidad *</label>
+                <label htmlFor="stock-cant" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Cantidad *
+                </label>
                 <input
+                  id="stock-cant"
                   type="number"
                   min="1"
                   required
                   value={stockForm.cantidad}
                   onChange={(e) => setStockForm({ ...stockForm, cantidad: e.target.value })}
-                  style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Motivo</label>
+                <label htmlFor="stock-motivo" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Motivo
+                </label>
                 <input
+                  id="stock-motivo"
                   type="text"
                   value={stockForm.motivo}
                   onChange={(e) => setStockForm({ ...stockForm, motivo: e.target.value })}
-                  style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                   placeholder="Lote nuevo de laboratorio..."
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowStockModal(false)}
-                  style={{ padding: '0.5rem 1rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: 'white', cursor: 'pointer' }}
+                  className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  style={{ padding: '0.5rem 1.5rem', borderRadius: '6px', border: 'none', background: '#0284c7', color: 'white', fontWeight: '600', cursor: 'pointer' }}
+                  disabled={saving}
+                  className="px-5 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors"
                 >
-                  Aplicar Movimiento
+                  {saving ? 'Aplicando...' : 'Aplicar movimiento'}
                 </button>
               </div>
             </form>

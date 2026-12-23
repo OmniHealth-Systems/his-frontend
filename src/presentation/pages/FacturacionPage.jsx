@@ -1,10 +1,19 @@
 import React, { useState, useEffect } from 'react';
-import { getComprobantes, emitirComprobante, pagarComprobante } from '@/infrastructure/Services/facturacion.service';
+import { Receipt, Plus, RefreshCw, CreditCard, CheckCircle2, X } from 'lucide-react';
+import {
+  getComprobantes,
+  emitirComprobante,
+  pagarComprobante,
+} from '@/infrastructure/Services/facturacion.service';
 import { emitNotification } from '@/presentation/shared/context/NotificationContext';
+import PageHeader from '@/presentation/common/PageHeader';
+import EmptyState from '@/presentation/common/EmptyState';
+import StatusBadge from '@/presentation/common/StatusBadge';
 
 export default function FacturacionPage() {
   const [comprobantes, setComprobantes] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [showPayModal, setShowPayModal] = useState(false);
   const [selectedComp, setSelectedComp] = useState(null);
@@ -15,10 +24,10 @@ export default function FacturacionPage() {
     citaId: '',
     consultaId: '',
     tipoComprobante: 'BOLETA',
-    montoTotal: 150.00,
+    montoTotal: 150.0,
     metodoPago: 'EFECTIVO',
     estado: 'PAGADO',
-    descripcion: 'Consulta Médica Especializada y Medicamentos'
+    descripcion: 'Consulta Médica Especializada y Medicamentos',
   });
 
   const loadData = async () => {
@@ -37,33 +46,54 @@ export default function FacturacionPage() {
     loadData();
   }, []);
 
+  useEffect(() => {
+    if (!showModal && !showPayModal) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        setShowModal(false);
+        setShowPayModal(false);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [showModal, showPayModal]);
+
   const handleCreateComprobante = async (e) => {
     e.preventDefault();
+    setSaving(true);
     try {
       await emitirComprobante({
         ...formData,
         pacienteId: Number(formData.pacienteId),
         citaId: formData.citaId ? Number(formData.citaId) : undefined,
         consultaId: formData.consultaId ? Number(formData.consultaId) : undefined,
-        montoTotal: Number(formData.montoTotal)
+        montoTotal: Number(formData.montoTotal),
       });
-      emitNotification('Comprobante emitido con éxito. Evento emitido a Confluent Kafka.', 'success');
+      emitNotification('Comprobante emitido correctamente.', 'success');
       setShowModal(false);
       loadData();
     } catch {
       // Handled by global interceptor
+    } finally {
+      setSaving(false);
     }
   };
 
   const handlePagar = async (e) => {
     e.preventDefault();
+    setSaving(true);
     try {
       await pagarComprobante(selectedComp.id, metodoPagoSeleccionado);
-      emitNotification(`Pago procesado para comprobante ${selectedComp.numeroComprobante}. Evento PagoRealizadoEvent emitido a Kafka.`, 'success');
+      emitNotification(
+        `Pago procesado para comprobante ${selectedComp.numeroComprobante}.`,
+        'success',
+      );
       setShowPayModal(false);
       loadData();
     } catch {
       // Handled by global interceptor
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -73,184 +103,221 @@ export default function FacturacionPage() {
   };
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '1200px', margin: '0 auto', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <div>
-          <h1 style={{ fontSize: '1.8rem', fontWeight: 'bold', color: '#0f172a' }}>💳 Core Finanzas: Facturación y Pagos</h1>
-          <p style={{ color: '#64748b', fontSize: '0.95rem' }}>Emisión de Comprobantes Electrónicos (Boletas/Facturas) y Emisión de Eventos a Kafka</p>
-        </div>
-        <div style={{ display: 'flex', gap: '0.75rem' }}>
-          <button
-            onClick={() => setShowModal(true)}
-            style={{
-              background: '#0284c7',
-              color: 'white',
-              padding: '0.65rem 1.25rem',
-              borderRadius: '8px',
-              border: 'none',
-              fontWeight: '600',
-              cursor: 'pointer'
-            }}
-          >
-            + Emitir Comprobante
-          </button>
-          <button
-            onClick={loadData}
-            style={{
-              background: '#f1f5f9',
-              color: '#334155',
-              padding: '0.65rem 1rem',
-              borderRadius: '8px',
-              border: '1px solid #cbd5e1',
-              fontWeight: '600',
-              cursor: 'pointer'
-            }}
-          >
-            🔄 Refrescar
-          </button>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        icon={Receipt}
+        title="Facturación y Pagos"
+        subtitle="Emisión de comprobantes electrónicos y registro de cobros hospitalarios."
+        badge={
+          !loading ? (
+            <StatusBadge variant="info">
+              {comprobantes.length} {comprobantes.length === 1 ? 'comprobante' : 'comprobantes'}
+            </StatusBadge>
+          ) : null
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={loadData}
+              className="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 disabled:opacity-60 text-slate-700 text-sm font-semibold transition-colors"
+            >
+              <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
+              Actualizar
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold transition-colors"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              Emitir comprobante
+            </button>
+          </>
+        }
+      />
 
       {loading ? (
-        <p>Cargando comprobantes contables...</p>
+        <div
+          role="status"
+          aria-busy="true"
+          className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3"
+        >
+          {[0, 1, 2, 3].map((row) => (
+            <div key={row} className="his-skeleton h-12 w-full rounded-xl" />
+          ))}
+        </div>
+      ) : comprobantes.length === 0 ? (
+        <EmptyState
+          icon={Receipt}
+          title="No hay comprobantes registrados"
+          description="Emite el primer comprobante para registrar boletas o facturas asociadas a consultas y medicamentos."
+          action={
+            <button
+              type="button"
+              onClick={() => setShowModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold transition-colors"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              Emitir comprobante
+            </button>
+          }
+        />
       ) : (
-        <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-              <tr>
-                <th style={{ padding: '1rem' }}>Comprobante #</th>
-                <th style={{ padding: '1rem' }}>Tipo</th>
-                <th style={{ padding: '1rem' }}>Paciente ID</th>
-                <th style={{ padding: '1rem' }}>Monto Total</th>
-                <th style={{ padding: '1rem' }}>Método</th>
-                <th style={{ padding: '1rem' }}>Fecha Emisión</th>
-                <th style={{ padding: '1rem' }}>Estado</th>
-                <th style={{ padding: '1rem' }}>Acciones</th>
-              </tr>
-            </thead>
-            <tbody>
-              {comprobantes.length === 0 ? (
-                <tr>
-                  <td colSpan="8" style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>
-                    No hay comprobantes de pago registrados aún.
-                  </td>
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[820px]">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th className="px-4 py-3">Comprobante</th>
+                  <th className="px-4 py-3">Tipo</th>
+                  <th className="px-4 py-3">Paciente</th>
+                  <th className="px-4 py-3">Monto Total</th>
+                  <th className="px-4 py-3">Método</th>
+                  <th className="px-4 py-3">Emisión</th>
+                  <th className="px-4 py-3">Estado</th>
+                  <th className="px-4 py-3 text-right">Acciones</th>
                 </tr>
-              ) : (
-                comprobantes.map((c) => (
-                  <tr key={c.id || c.numeroComprobante} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={{ padding: '1rem', fontWeight: 'bold' }}>{c.numeroComprobante}</td>
-                    <td style={{ padding: '1rem' }}>
-                      <span style={{
-                        padding: '0.2rem 0.5rem',
-                        borderRadius: '4px',
-                        fontSize: '0.8rem',
-                        fontWeight: '600',
-                        background: c.tipoComprobante === 'FACTURA' ? '#e0e7ff' : '#f1f5f9',
-                        color: c.tipoComprobante === 'FACTURA' ? '#3730a3' : '#334155'
-                      }}>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-sm">
+                {comprobantes.map((c) => (
+                  <tr
+                    key={c.id || c.numeroComprobante}
+                    className="hover:bg-slate-50/70 transition-colors"
+                  >
+                    <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-900 whitespace-nowrap">
+                      {c.numeroComprobante}
+                    </td>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <StatusBadge variant={c.tipoComprobante === 'FACTURA' ? 'info' : 'neutral'}>
                         {c.tipoComprobante}
-                      </span>
+                      </StatusBadge>
                     </td>
-                    <td style={{ padding: '1rem' }}>Paciente #{c.pacienteId}</td>
-                    <td style={{ padding: '1rem', fontWeight: 'bold', color: '#0f172a' }}>
-                      S/. {Number(c.montoTotal).toFixed(2)}
+                    <td className="px-4 py-3 text-slate-700 whitespace-nowrap">
+                      Paciente #{c.pacienteId}
                     </td>
-                    <td style={{ padding: '1rem' }}>{c.metodoPago || 'Por definir'}</td>
-                    <td style={{ padding: '1rem', fontSize: '0.85rem' }}>
+                    <td className="px-4 py-3 font-semibold text-slate-900 whitespace-nowrap tabular-nums">
+                      S/ {Number(c.montoTotal).toFixed(2)}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700 whitespace-nowrap">
+                      {c.metodoPago || 'Por definir'}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-slate-600 whitespace-nowrap">
                       {c.fechaEmision ? new Date(c.fechaEmision).toLocaleString() : 'Reciente'}
                     </td>
-                    <td style={{ padding: '1rem' }}>
-                      <span style={{
-                        padding: '0.25rem 0.6rem',
-                        borderRadius: '6px',
-                        fontSize: '0.85rem',
-                        fontWeight: '700',
-                        background: c.estado === 'PAGADO' ? '#dcfce7' : '#fef3c7',
-                        color: c.estado === 'PAGADO' ? '#166534' : '#92400e'
-                      }}>
-                        {c.estado === 'PAGADO' ? '✅ PAGADO (Kafka)' : '⏳ PENDIENTE'}
-                      </span>
+                    <td className="px-4 py-3 whitespace-nowrap">
+                      <StatusBadge variant={c.estado === 'PAGADO' ? 'success' : 'warning'}>
+                        {c.estado}
+                      </StatusBadge>
                     </td>
-                    <td style={{ padding: '1rem' }}>
+                    <td className="px-4 py-3 text-right whitespace-nowrap">
                       {c.estado === 'PENDIENTE' ? (
                         <button
+                          type="button"
                           onClick={() => openPayModal(c)}
-                          style={{
-                            background: '#10b981',
-                            color: 'white',
-                            border: 'none',
-                            padding: '0.4rem 0.8rem',
-                            borderRadius: '6px',
-                            cursor: 'pointer',
-                            fontSize: '0.85rem',
-                            fontWeight: '600'
-                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold transition-colors"
                         >
-                          💵 Cobrar
+                          <CreditCard className="w-3.5 h-3.5" aria-hidden="true" />
+                          Cobrar
                         </button>
                       ) : (
-                        <span style={{ color: '#64748b', fontSize: '0.85rem' }}>✓ Completado</span>
+                        <span className="inline-flex items-center gap-1 text-xs text-slate-500 font-medium">
+                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" aria-hidden="true" />
+                          Completado
+                        </span>
                       )}
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {/* Modal Emitir Comprobante */}
       {showModal && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000
-        }}>
-          <div style={{ background: 'white', padding: '2rem', borderRadius: '12px', width: '90%', maxWidth: '600px' }}>
-            <h2 style={{ fontSize: '1.3rem', fontWeight: 'bold', marginBottom: '1rem' }}>Emitir Comprobante Contable</h2>
-            <form onSubmit={handleCreateComprobante} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="fact-emit-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowModal(false);
+          }}
+        >
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-xl p-6">
+            <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-100">
+              <h2 id="fact-emit-title" className="text-lg font-bold text-slate-900">
+                Emitir comprobante contable
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                aria-label="Cerrar modal"
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateComprobante} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Tipo de Comprobante</label>
+                  <label htmlFor="fact-tipo" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Tipo de comprobante
+                  </label>
                   <select
+                    id="fact-tipo"
                     value={formData.tipoComprobante}
                     onChange={(e) => setFormData({ ...formData, tipoComprobante: e.target.value })}
-                    style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                   >
                     <option value="BOLETA">Boleta de Venta Electrónica</option>
                     <option value="FACTURA">Factura Electrónica</option>
                   </select>
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Paciente ID *</label>
+                  <label htmlFor="fact-pac" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Paciente ID *
+                  </label>
                   <input
+                    id="fact-pac"
                     type="number"
+                    min="1"
                     required
                     value={formData.pacienteId}
                     onChange={(e) => setFormData({ ...formData, pacienteId: e.target.value })}
-                    style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                   />
                 </div>
               </div>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Monto Total (S/.) *</label>
+                  <label htmlFor="fact-monto" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Monto total (S/) *
+                  </label>
                   <input
+                    id="fact-monto"
                     type="number"
                     step="0.10"
+                    min="0"
                     required
                     value={formData.montoTotal}
                     onChange={(e) => setFormData({ ...formData, montoTotal: e.target.value })}
-                    style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Método de Pago</label>
+                  <label htmlFor="fact-metodo" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Método de pago
+                  </label>
                   <select
+                    id="fact-metodo"
                     value={formData.metodoPago}
                     onChange={(e) => setFormData({ ...formData, metodoPago: e.target.value })}
-                    style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                   >
                     <option value="EFECTIVO">Efectivo</option>
                     <option value="TARJETA">Tarjeta Débito/Crédito</option>
@@ -261,28 +328,32 @@ export default function FacturacionPage() {
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Concepto / Descripción</label>
+                <label htmlFor="fact-desc" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Concepto / descripción
+                </label>
                 <input
+                  id="fact-desc"
                   type="text"
                   value={formData.descripcion}
                   onChange={(e) => setFormData({ ...formData, descripcion: e.target.value })}
-                  style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                 />
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  style={{ padding: '0.5rem 1rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: 'white', cursor: 'pointer' }}
+                  className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  style={{ padding: '0.5rem 1.5rem', borderRadius: '6px', border: 'none', background: '#0284c7', color: 'white', fontWeight: '600', cursor: 'pointer' }}
+                  disabled={saving}
+                  className="px-5 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors"
                 >
-                  Emitir y Registrar
+                  {saving ? 'Emitiendo...' : 'Emitir comprobante'}
                 </button>
               </div>
             </form>
@@ -290,46 +361,69 @@ export default function FacturacionPage() {
         </div>
       )}
 
-      {/* Modal Cobrar Comprobante */}
       {showPayModal && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000
-        }}>
-          <div style={{ background: 'white', padding: '2rem', borderRadius: '12px', width: '90%', maxWidth: '450px' }}>
-            <h2 style={{ fontSize: '1.3rem', fontWeight: 'bold', marginBottom: '0.5rem' }}>Procesar Cobro</h2>
-            <p style={{ color: '#64748b', fontSize: '0.85rem', marginBottom: '1rem' }}>
-              Comprobante <strong>{selectedComp?.numeroComprobante}</strong> - Monto: <strong>S/. {selectedComp?.montoTotal}</strong>
-            </p>
-
-            <form onSubmit={handlePagar} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="fact-pay-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowPayModal(false);
+          }}
+        >
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-md p-6">
+            <div className="flex items-start justify-between pb-4 mb-4 border-b border-slate-100">
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Método de Cobro</label>
+                <h2 id="fact-pay-title" className="text-lg font-bold text-slate-900">
+                  Procesar cobro
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  {selectedComp?.numeroComprobante} — S/{' '}
+                  {Number(selectedComp?.montoTotal || 0).toFixed(2)}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowPayModal(false)}
+                aria-label="Cerrar modal"
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <form onSubmit={handlePagar} className="space-y-4">
+              <div>
+                <label htmlFor="pay-metodo" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Método de cobro
+                </label>
                 <select
+                  id="pay-metodo"
                   value={metodoPagoSeleccionado}
                   onChange={(e) => setMetodoPagoSeleccionado(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                 >
-                  <option value="TARJETA">💳 Tarjeta Débito / Crédito</option>
-                  <option value="YAPE">📱 Yape / Plin</option>
-                  <option value="EFECTIVO">💵 Efectivo en Caja</option>
-                  <option value="TRANSFERENCIA">🏦 Transferencia</option>
+                  <option value="TARJETA">Tarjeta Débito / Crédito</option>
+                  <option value="YAPE">Yape / Plin</option>
+                  <option value="EFECTIVO">Efectivo en caja</option>
+                  <option value="TRANSFERENCIA">Transferencia bancaria</option>
                 </select>
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowPayModal(false)}
-                  style={{ padding: '0.5rem 1rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: 'white', cursor: 'pointer' }}
+                  className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  style={{ padding: '0.5rem 1.5rem', borderRadius: '6px', border: 'none', background: '#10b981', color: 'white', fontWeight: '600', cursor: 'pointer' }}
+                  disabled={saving}
+                  className="px-5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors"
                 >
-                  Confirmar Pago (Kafka)
+                  {saving ? 'Procesando...' : 'Confirmar pago'}
                 </button>
               </div>
             </form>

@@ -1,8 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
+import { Stethoscope, Plus, FlaskConical, X, CheckCircle2, AlertCircle } from 'lucide-react';
 import { getConsultas, registrarConsulta } from '@/infrastructure/Services/consultas.service';
 import { getPacientes } from '@/infrastructure/Services/pacientes.service';
 import { getDoctores } from '@/infrastructure/Services/usuarios.service';
+import PageHeader from '@/presentation/common/PageHeader';
+import EmptyState from '@/presentation/common/EmptyState';
+import StatusBadge from '@/presentation/common/StatusBadge';
 
 export default function ConsultasPage() {
   useAuth0();
@@ -10,10 +14,10 @@ export default function ConsultasPage() {
   const [, setPacientes] = useState([]);
   const [, setDoctores] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [showModal, setShowModal] = useState(false);
   const [notification, setNotification] = useState(null);
 
-  // Form State
   const [formData, setFormData] = useState({
     pacienteId: '',
     doctorId: '',
@@ -29,14 +33,20 @@ export default function ConsultasPage() {
       temperatura: 36.5,
       peso: 70,
       talla: 170,
-      saturacionOxigeno: 98
+      saturacionOxigeno: 98,
     },
     diagnosticos: [
-      { codigoCie10: 'J00', descripcion: 'Rinofaringitis aguda [resfriado común]', tipo: 'DEFINITIVO' }
+      { codigoCie10: 'J00', descripcion: 'Rinofaringitis aguda [resfriado común]', tipo: 'DEFINITIVO' },
     ],
     recetas: [
-      { medicamento: 'Paracetamol 500mg', dosis: '1 tableta', frecuencia: 'Cada 8 horas', duracion: '3 días', indicaciones: 'Tomar después de los alimentos' }
-    ]
+      {
+        medicamento: 'Paracetamol 500mg',
+        dosis: '1 tableta',
+        frecuencia: 'Cada 8 horas',
+        duracion: '3 días',
+        indicaciones: 'Tomar después de los alimentos',
+      },
+    ],
   });
 
   const loadData = async () => {
@@ -45,7 +55,7 @@ export default function ConsultasPage() {
       const [consultasData, pacientesData, doctoresData] = await Promise.allSettled([
         getConsultas(),
         getPacientes(),
-        getDoctores()
+        getDoctores(),
       ]);
 
       if (consultasData.status === 'fulfilled') setConsultas(consultasData.value || []);
@@ -62,221 +72,317 @@ export default function ConsultasPage() {
     loadData();
   }, []);
 
+  useEffect(() => {
+    if (!showModal) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setShowModal(false);
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [showModal]);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitting(true);
     try {
       const payload = {
         ...formData,
         pacienteId: Number(formData.pacienteId),
-        doctorId: Number(formData.doctorId)
+        doctorId: Number(formData.doctorId),
       };
       await registrarConsulta(payload);
       setNotification({
         type: 'success',
-        message: 'Consulta registrada correctamente. Si solicitó exámenes, se emitió el evento a Confluent Kafka.'
+        message: 'Consulta registrada correctamente. Las órdenes de laboratorio asociadas fueron notificadas.',
       });
       setShowModal(false);
       loadData();
     } catch {
       setNotification({
         type: 'error',
-        message: 'Error al registrar la consulta médica.'
+        message: 'No se pudo registrar la consulta médica. Verifica los datos e intenta nuevamente.',
       });
+    } finally {
+      setSubmitting(false);
     }
   };
 
   return (
-    <div style={{ padding: '2rem', maxWidth: '1200px', margin: '0 auto', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
-        <div>
-          <h1 style={{ fontSize: '1.8rem', fontWeight: 'bold', color: '#0f172a' }}>🩺 Core Clínico: Consultas Médicas</h1>
-          <p style={{ color: '#64748b', fontSize: '0.95rem' }}>Diagnósticos CIE-10, Signos Vitales, Recetas y Solicitud Asíncrona de Exámenes</p>
-        </div>
-        <button
-          onClick={() => setShowModal(true)}
-          style={{
-            background: '#0284c7',
-            color: 'white',
-            padding: '0.75rem 1.5rem',
-            borderRadius: '8px',
-            border: 'none',
-            fontWeight: '600',
-            cursor: 'pointer'
-          }}
-        >
-          + Nueva Consulta Médica
-        </button>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        icon={Stethoscope}
+        title="Consultas Clínicas"
+        subtitle="Diagnósticos CIE-10, signos vitales, recetas y solicitud de exámenes de laboratorio."
+        badge={
+          !loading ? (
+            <StatusBadge variant="info">
+              {consultas.length} {consultas.length === 1 ? 'consulta' : 'consultas'}
+            </StatusBadge>
+          ) : null
+        }
+        actions={
+          <button
+            type="button"
+            onClick={() => setShowModal(true)}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold transition-colors"
+          >
+            <Plus className="w-4 h-4" aria-hidden="true" />
+            Nueva Consulta
+          </button>
+        }
+      />
 
       {notification && (
-        <div style={{
-          padding: '1rem',
-          marginBottom: '1rem',
-          borderRadius: '8px',
-          background: notification.type === 'success' ? '#dcfce7' : '#fee2e2',
-          color: notification.type === 'success' ? '#166534' : '#991b1b'
-        }}>
-          {notification.message}
+        <div
+          role={notification.type === 'error' ? 'alert' : 'status'}
+          className={`flex items-start justify-between gap-3 p-4 rounded-xl border text-sm ${
+            notification.type === 'success'
+              ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+              : 'bg-red-50 border-red-200 text-red-800'
+          }`}
+        >
+          <div className="flex items-start gap-2.5">
+            {notification.type === 'success' ? (
+              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            ) : (
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            )}
+            <span>{notification.message}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setNotification(null)}
+            aria-label="Cerrar aviso"
+            className="p-0.5 rounded hover:bg-black/5"
+          >
+            <X className="w-4 h-4" aria-hidden="true" />
+          </button>
         </div>
       )}
 
       {loading ? (
-        <p>Cargando historial de consultas...</p>
+        <div
+          role="status"
+          aria-busy="true"
+          className="bg-white border border-slate-200 rounded-2xl p-5 space-y-3"
+        >
+          {[0, 1, 2, 3].map((row) => (
+            <div key={row} className="his-skeleton h-12 w-full rounded-xl" />
+          ))}
+        </div>
+      ) : consultas.length === 0 ? (
+        <EmptyState
+          icon={Stethoscope}
+          title="No hay consultas registradas"
+          description="Crea la primera consulta médica para registrar motivos, anamnesis, plan de tratamiento y órdenes de laboratorio."
+          action={
+            <button
+              type="button"
+              onClick={() => setShowModal(true)}
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-sm font-semibold transition-colors"
+            >
+              <Plus className="w-4 h-4" aria-hidden="true" />
+              Registrar consulta
+            </button>
+          }
+        />
       ) : (
-        <div style={{ background: 'white', borderRadius: '12px', border: '1px solid #e2e8f0', overflow: 'hidden' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-            <thead style={{ background: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
-              <tr>
-                <th style={{ padding: '1rem' }}>ID</th>
-                <th style={{ padding: '1rem' }}>Fecha</th>
-                <th style={{ padding: '1rem' }}>Paciente ID</th>
-                <th style={{ padding: '1rem' }}>Médico ID</th>
-                <th style={{ padding: '1rem' }}>Motivo</th>
-                <th style={{ padding: '1rem' }}>Laboratorio</th>
-                <th style={{ padding: '1rem' }}>Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {consultas.length === 0 ? (
-                <tr>
-                  <td colSpan="7" style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>
-                    No hay consultas registradas aún. ¡Crea la primera!
-                  </td>
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse min-w-[720px]">
+              <thead>
+                <tr className="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                  <th className="px-4 py-3">ID</th>
+                  <th className="px-4 py-3">Fecha</th>
+                  <th className="px-4 py-3">Paciente</th>
+                  <th className="px-4 py-3">Médico</th>
+                  <th className="px-4 py-3">Motivo</th>
+                  <th className="px-4 py-3">Laboratorio</th>
+                  <th className="px-4 py-3">Estado</th>
                 </tr>
-              ) : (
-                consultas.map((c) => (
-                  <tr key={c.id} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={{ padding: '1rem', fontWeight: 'bold' }}>#{c.id}</td>
-                    <td style={{ padding: '1rem' }}>{new Date(c.fechaConsulta).toLocaleString()}</td>
-                    <td style={{ padding: '1rem' }}>Paciente #{c.pacienteId}</td>
-                    <td style={{ padding: '1rem' }}>Dr. #{c.doctorId}</td>
-                    <td style={{ padding: '1rem' }}>{c.motivoConsulta}</td>
-                    <td style={{ padding: '1rem' }}>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-sm">
+                {consultas.map((c) => (
+                  <tr key={c.id} className="hover:bg-slate-50/70 transition-colors">
+                    <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-700">
+                      #{c.id}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700 whitespace-nowrap">
+                      {new Date(c.fechaConsulta).toLocaleString()}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700 whitespace-nowrap">
+                      Paciente #{c.pacienteId}
+                    </td>
+                    <td className="px-4 py-3 text-slate-700 whitespace-nowrap">
+                      Dr. #{c.doctorId}
+                    </td>
+                    <td className="px-4 py-3 text-slate-900 font-medium max-w-xs truncate">
+                      {c.motivoConsulta}
+                    </td>
+                    <td className="px-4 py-3">
                       {c.requiereExamenLaboratorio ? (
-                        <span style={{ background: '#fef3c7', color: '#92400e', padding: '0.25rem 0.5rem', borderRadius: '6px', fontSize: '0.85rem' }}>
-                          ⚡ Solicitado (Kafka)
-                        </span>
+                        <StatusBadge variant="warning">
+                          <FlaskConical className="w-3 h-3" aria-hidden="true" />
+                          Solicitado
+                        </StatusBadge>
                       ) : (
-                        <span style={{ color: '#94a3b8', fontSize: '0.85rem' }}>No requerido</span>
+                        <span className="text-xs text-slate-500">No requerido</span>
                       )}
                     </td>
-                    <td style={{ padding: '1rem' }}>
-                      <span style={{ background: '#dcfce7', color: '#166534', padding: '0.25rem 0.5rem', borderRadius: '6px', fontSize: '0.85rem' }}>
-                        {c.estado}
-                      </span>
+                    <td className="px-4 py-3">
+                      <StatusBadge variant="success">{c.estado || 'REGISTRADA'}</StatusBadge>
                     </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {/* Modal Registro de Consulta */}
       {showModal && (
-        <div style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(0,0,0,0.5)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000
-        }}>
-          <div style={{
-            background: 'white', padding: '2rem', borderRadius: '12px', width: '90%', maxWidth: '700px', maxHeight: '90vh', overflowY: 'auto'
-          }}>
-            <h2 style={{ fontSize: '1.4rem', fontWeight: 'bold', marginBottom: '1rem' }}>Registro de Consulta Médica</h2>
-            <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+        <div
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[2px] flex items-center justify-center p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="nueva-consulta-title"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShowModal(false);
+          }}
+        >
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-xl w-full max-w-2xl max-h-[90vh] overflow-y-auto p-6">
+            <div className="flex items-center justify-between pb-4 mb-5 border-b border-slate-100">
+              <h2 id="nueva-consulta-title" className="text-lg font-bold text-slate-900">
+                Registro de Consulta Médica
+              </h2>
+              <button
+                type="button"
+                onClick={() => setShowModal(false)}
+                aria-label="Cerrar modal"
+                className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100"
+              >
+                <X className="w-5 h-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Paciente ID *</label>
+                  <label htmlFor="consulta-paciente" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Paciente ID *
+                  </label>
                   <input
+                    id="consulta-paciente"
                     type="number"
                     required
+                    min="1"
                     value={formData.pacienteId}
                     onChange={(e) => setFormData({ ...formData, pacienteId: e.target.value })}
-                    style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                     placeholder="Ej. 1"
                   />
                 </div>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Médico ID *</label>
+                  <label htmlFor="consulta-doctor" className="block text-xs font-semibold text-slate-700 mb-1">
+                    Médico ID *
+                  </label>
                   <input
+                    id="consulta-doctor"
                     type="number"
                     required
+                    min="1"
                     value={formData.doctorId}
                     onChange={(e) => setFormData({ ...formData, doctorId: e.target.value })}
-                    style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                     placeholder="Ej. 1"
                   />
                 </div>
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Motivo de Consulta *</label>
+                <label htmlFor="consulta-motivo" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Motivo de Consulta *
+                </label>
                 <input
+                  id="consulta-motivo"
                   type="text"
                   required
                   value={formData.motivoConsulta}
                   onChange={(e) => setFormData({ ...formData, motivoConsulta: e.target.value })}
-                  style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                   placeholder="Ej. Fiebre persistente y malestar general"
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Anamnesis y Examen Físico</label>
+                <label htmlFor="consulta-anamnesis" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Anamnesis y Examen Físico
+                </label>
                 <textarea
-                  rows="2"
+                  id="consulta-anamnesis"
+                  rows={2}
                   value={formData.anamnesis}
                   onChange={(e) => setFormData({ ...formData, anamnesis: e.target.value })}
-                  style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                   placeholder="Paciente refiere 3 días de evolución..."
                 />
               </div>
 
               <div>
-                <label style={{ display: 'block', fontSize: '0.85rem', fontWeight: '600', marginBottom: '0.25rem' }}>Plan de Tratamiento</label>
+                <label htmlFor="consulta-plan" className="block text-xs font-semibold text-slate-700 mb-1">
+                  Plan de Tratamiento
+                </label>
                 <textarea
-                  rows="2"
+                  id="consulta-plan"
+                  rows={2}
                   value={formData.planTratamiento}
                   onChange={(e) => setFormData({ ...formData, planTratamiento: e.target.value })}
-                  style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
                   placeholder="Reposo e hidratación constante..."
                 />
               </div>
 
-              {/* Solicitar Examen de Laboratorio */}
-              <div style={{ background: '#f8fafc', padding: '1rem', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: '600', cursor: 'pointer' }}>
+              <div className="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-2.5">
+                <label className="flex items-center gap-2.5 text-sm font-semibold text-slate-800 cursor-pointer">
                   <input
                     type="checkbox"
                     checked={formData.requiereExamenLaboratorio}
-                    onChange={(e) => setFormData({ ...formData, requiereExamenLaboratorio: e.target.checked })}
+                    onChange={(e) =>
+                      setFormData({ ...formData, requiereExamenLaboratorio: e.target.checked })
+                    }
+                    className="w-4 h-4 rounded border-slate-300 text-sky-700"
                   />
-                  🔬 Solicitar Exámenes de Laboratorio (Publica a Confluent Kafka)
+                  <FlaskConical className="w-4 h-4 text-sky-700" aria-hidden="true" />
+                  Solicitar exámenes de laboratorio
                 </label>
                 {formData.requiereExamenLaboratorio && (
                   <input
                     type="text"
+                    aria-label="Exámenes solicitados"
                     value={formData.examenesSolicitados}
-                    onChange={(e) => setFormData({ ...formData, examenesSolicitados: e.target.value })}
-                    style={{ width: '100%', marginTop: '0.5rem', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px' }}
-                    placeholder="Ej. Hemograma Completo, Glucosa en Ayunas, Perfil Lipídico"
+                    onChange={(e) =>
+                      setFormData({ ...formData, examenesSolicitados: e.target.value })
+                    }
+                    className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 focus:border-sky-600 focus:outline-none"
+                    placeholder="Ej. Hemograma completo, glucosa en ayunas"
                   />
                 )}
               </div>
 
-              <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '1rem' }}>
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setShowModal(false)}
-                  style={{ padding: '0.5rem 1rem', borderRadius: '6px', border: '1px solid #cbd5e1', background: 'white', cursor: 'pointer' }}
+                  className="px-4 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-sm font-medium text-slate-700 transition-colors"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  style={{ padding: '0.5rem 1.5rem', borderRadius: '6px', border: 'none', background: '#0284c7', color: 'white', fontWeight: '600', cursor: 'pointer' }}
+                  disabled={submitting}
+                  className="px-5 py-2 rounded-lg bg-sky-700 hover:bg-sky-800 disabled:opacity-60 text-white text-sm font-semibold transition-colors"
                 >
-                  Guardar y Emitir
+                  {submitting ? 'Guardando...' : 'Guardar consulta'}
                 </button>
               </div>
             </form>
