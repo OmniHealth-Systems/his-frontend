@@ -4,12 +4,11 @@ import { getOrdenesLaboratorio, registrarResultado } from '@/infrastructure/Serv
 import PageHeader from '@/presentation/common/PageHeader';
 import EmptyState from '@/presentation/common/EmptyState';
 import StatusBadge from '@/presentation/common/StatusBadge';
-
-function getOrderBadgeVariant(estado) {
-  if (estado === 'PENDIENTE') return 'warning';
-  if (estado === 'RESULTADOS_LISTOS') return 'success';
-  return 'info';
-}
+import {
+  isOrdenTerminal,
+  getOrderBadgeVariant,
+  classifyLaboratorioError,
+} from './laboratorioLogic';
 
 export default function LaboratorioPage() {
   const [ordenes, setOrdenes] = useState([]);
@@ -67,6 +66,7 @@ export default function LaboratorioPage() {
 
   const handleSaveResult = async (e) => {
     e.preventDefault();
+    if (saving || isOrdenTerminal(selectedOrden?.estado)) return;
     setSaving(true);
     try {
       await registrarResultado(selectedOrden.id, selectedDetalle.id, resultadoForm);
@@ -76,11 +76,14 @@ export default function LaboratorioPage() {
       });
       setShowResultModal(false);
       loadOrdenes();
-    } catch {
+    } catch (error) {
+      const classified = classifyLaboratorioError(error);
       setNotification({
         type: 'error',
-        message: 'Error al registrar resultado de laboratorio.',
+        message: classified.message,
       });
+      if (classified.shouldCloseModal) setShowResultModal(false);
+      if (classified.shouldRefresh) loadOrdenes();
     } finally {
       setSaving(false);
     }
@@ -215,15 +218,21 @@ export default function LaboratorioPage() {
                       <StatusBadge variant={getOrderBadgeVariant(o.estado)}>{o.estado}</StatusBadge>
                     </td>
                     <td className="px-4 py-3 text-right whitespace-nowrap">
-                      {o.detalles && o.detalles[0] && (
-                        <button
-                          type="button"
-                          onClick={() => openResultModal(o, o.detalles[0])}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold transition-colors"
-                        >
-                          <FileEdit className="w-3.5 h-3.5" aria-hidden="true" />
-                          Cargar resultado
-                        </button>
+                      {isOrdenTerminal(o.estado) ? (
+                        <span className="text-xs font-medium text-slate-400">
+                          Orden cerrada
+                        </span>
+                      ) : (
+                        o.detalles && o.detalles[0] && (
+                          <button
+                            type="button"
+                            onClick={() => openResultModal(o, o.detalles[0])}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-sky-700 hover:bg-sky-800 text-white text-xs font-semibold transition-colors"
+                          >
+                            <FileEdit className="w-3.5 h-3.5" aria-hidden="true" />
+                            Cargar resultado
+                          </button>
+                        )
                       )}
                     </td>
                   </tr>
