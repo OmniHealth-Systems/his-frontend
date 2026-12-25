@@ -49,8 +49,8 @@ export default function ClinicasPage() {
       }
       if (clinicasData.status === 'fulfilled') {
         setClinicas(clinicasData.value || []);
-        if (clinicasData.value?.length > 0 && !formData.clinicaId) {
-          setFormData(prev => ({ ...prev, clinicaId: clinicasData.value[0].id }));
+        if (clinicasData.value?.length > 0) {
+          setFormData(prev => (prev.clinicaId ? prev : { ...prev, clinicaId: clinicasData.value[0].id }));
         }
       }
     } catch (err) {
@@ -61,7 +61,31 @@ export default function ClinicasPage() {
   };
 
   useEffect(() => {
-    loadData();
+    let active = true;
+    (async () => {
+      try {
+        setLoading(true);
+        const [sedesData, clinicasData] = await Promise.allSettled([
+          sedesService.obtenerSedes(),
+          sedesService.obtenerClinicas(),
+        ]);
+        if (!active) return;
+        if (sedesData.status === 'fulfilled') {
+          setSedes(sedesData.value || []);
+        }
+        if (clinicasData.status === 'fulfilled') {
+          setClinicas(clinicasData.value || []);
+          if (clinicasData.value?.length > 0) {
+            setFormData(prev => (prev.clinicaId ? prev : { ...prev, clinicaId: clinicasData.value[0].id }));
+          }
+        }
+      } catch (err) {
+        console.error('Error cargando sedes y clínicas:', err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
   }, []);
 
   const filteredSedes = sedes.filter((s) => {

@@ -56,7 +56,19 @@ export default function TurnoPage() {
   };
 
   useEffect(() => {
-    loadTurnos();
+    let active = true;
+    (async () => {
+      try {
+        setLoading(true);
+        const data = await turnosService.obtenerTurnosPorMes(month + 1, year);
+        if (active) setTurnos(data || []);
+      } catch (err) {
+        console.error('Error cargando turnos:', err);
+      } finally {
+        if (active) setLoading(false);
+      }
+    })();
+    return () => { active = false; };
   }, [month, year]);
 
   const getDaysInMonth = (m, y) => {

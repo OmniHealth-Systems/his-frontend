@@ -55,7 +55,20 @@ export default function InformesPage() {
   };
 
   useEffect(() => {
-    handleBuscarCitas();
+    let active = true;
+    (async () => {
+      try {
+        setSearching(true);
+        const citasEncontradas = await reportesService.buscarCitas('');
+        if (!active) return;
+        setCitas(citasEncontradas);
+      } catch {
+        if (active) toast.error('Error al buscar citas.');
+      } finally {
+        if (active) setSearching(false);
+      }
+    })();
+    return () => { active = false; };
   }, []);
 
   const handleSeleccionarCita = async (cita) => {
