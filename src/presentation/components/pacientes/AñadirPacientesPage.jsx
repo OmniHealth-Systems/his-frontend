@@ -1,38 +1,19 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { UserPlus, ArrowLeft, ShieldCheck, Phone, MapPin, User } from 'lucide-react';
 import { createPaciente } from '@/infrastructure/Services/pacientes.service';
 import Alert from '@/presentation/common/Alert';
 import PageHeader from '@/presentation/common/PageHeader';
-
-const PROVINCIAS_POR_DEPARTAMENTO = {
-  Lima: ['Lima', 'Callao', 'Huaura'],
-  Arequipa: ['Arequipa', 'Caylloma'],
-};
-
-const INITIAL_FORM = {
-  nombre: '',
-  apellidos: '',
-  edad: '',
-  email: '',
-  fechaNacimiento: '',
-  sexo: 'FEMENINO',
-  estadoCivil: 'SOLTERO',
-  telefono: '',
-  nacionalidad: '',
-  direccion: '',
-  tipoDocumento: 'DNI',
-  dni: '',
-  contactoEmergencia: '',
-  seguroMedico: '',
-  departamento: '',
-  provincia: '',
-  ciudad: '',
-};
+import {
+  INITIAL_PACIENTE_FORM,
+  PROVINCIAS_POR_DEPARTAMENTO,
+  applyPacienteFormChange,
+  buildPacientePayload,
+} from './pacienteFormLogic';
 
 const AñadirPacientesPage = ({ onSuccess, segurosMedicos }) => {
   const navigate = useNavigate();
-  const [formData, setFormData] = useState(INITIAL_FORM);
+  const [formData, setFormData] = useState(INITIAL_PACIENTE_FORM);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [alert, setAlert] = useState({ show: false, type: '', message: '' });
 
@@ -41,11 +22,7 @@ const AñadirPacientesPage = ({ onSuccess, segurosMedicos }) => {
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-      ...(name === 'departamento' ? { provincia: '' } : {}),
-    }));
+    setFormData((prev) => applyPacienteFormChange(prev, name, value));
   };
 
   const handleSubmit = async (e) => {
@@ -55,16 +32,13 @@ const AñadirPacientesPage = ({ onSuccess, segurosMedicos }) => {
     setAlert({ show: false, type: '', message: '' });
 
     try {
-      await createPaciente({
-        ...formData,
-        seguroMedico: formData.seguroMedico || null,
-      });
+      await createPaciente(buildPacientePayload(formData));
       setAlert({
         show: true,
         type: 'success',
         message: 'Paciente registrado correctamente.',
       });
-      setFormData(INITIAL_FORM);
+      setFormData(INITIAL_PACIENTE_FORM);
       if (onSuccess) onSuccess();
     } catch {
       setAlert({

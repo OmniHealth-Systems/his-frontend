@@ -1,38 +1,51 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import {
+  INITIAL_PACIENTE_FORM,
+  PROVINCIAS_POR_DEPARTAMENTO,
+  applyPacienteFormChange,
+  buildPacientePayload,
+} from '../src/presentation/components/pacientes/pacienteFormLogic.js';
 
-const FILE = resolve('src/presentation/components/pacientes/AñadirPacientesPage.jsx');
-
-describe('HIS UPeU AñadirPacientesPage — regresión SyntheticEvent', () => {
-  it('elimina handleLocationChange y usa e.target.value con reset de provincia al cambiar departamento', () => {
-    const src = readFileSync(FILE, 'utf8');
-    assert.doesNotMatch(src, /handleLocationChange/);
-    assert.match(src, /name === 'departamento' \? \{ provincia: '' \} : \{\}/);
-    assert.match(src, /name="tipoDocumento"/);
-    assert.match(src, /name="dni"/);
-    assert.match(src, /if \(isSubmitting\) return;/);
-  });
-
-  it('modela cambio de departamento y provincia devolviendo strings, nunca eventos', () => {
-    const PROVINCIAS = { Lima: ['Lima', 'Callao', 'Huaura'], Arequipa: ['Arequipa', 'Caylloma'] };
-    let state = { departamento: '', provincia: '' };
-    const onChange = (e) => {
-      const { name, value } = e.target;
-      state = { ...state, [name]: value, ...(name === 'departamento' ? { provincia: '' } : {}) };
-    };
-
-    onChange({ target: { name: 'departamento', value: 'Lima' } });
+describe('HIS UPeU pacienteFormLogic — Nivel 1 REAL (lógica de producción)', () => {
+  it('reinicia provincia al cambiar departamento y mantiene strings válidos', () => {
+    let state = { ...INITIAL_PACIENTE_FORM };
+    state = applyPacienteFormChange(state, 'departamento', 'Lima');
     assert.equal(state.departamento, 'Lima');
     assert.equal(state.provincia, '');
-    assert.deepEqual(PROVINCIAS[state.departamento], ['Lima', 'Callao', 'Huaura']);
+    assert.deepEqual(PROVINCIAS_POR_DEPARTAMENTO[state.departamento], [
+      'Lima',
+      'Callao',
+      'Huaura',
+    ]);
 
-    onChange({ target: { name: 'provincia', value: 'Callao' } });
-    assert.equal(typeof state.provincia, 'string');
+    state = applyPacienteFormChange(state, 'provincia', 'Callao');
     assert.equal(state.provincia, 'Callao');
 
-    onChange({ target: { name: 'departamento', value: 'Arequipa' } });
+    state = applyPacienteFormChange(state, 'departamento', 'Arequipa');
+    assert.equal(state.departamento, 'Arequipa');
     assert.equal(state.provincia, '');
+  });
+
+  it('ignora objetos o SyntheticEvents y nunca los guarda en el estado', () => {
+    const fakeEvent = { target: { value: 'Lima' }, preventDefault: () => {} };
+    const next = applyPacienteFormChange(INITIAL_PACIENTE_FORM, 'provincia', fakeEvent);
+    assert.equal(typeof next.provincia, 'string');
+    assert.equal(next.provincia, '');
+  });
+
+  it('normaliza seguroMedico vacío a null en el payload final', () => {
+    const payloadSinSeguro = buildPacientePayload(INITIAL_PACIENTE_FORM);
+    assert.equal(payloadSinSeguro.seguroMedico, null);
+
+    const payloadConSeguro = buildPacientePayload({
+      ...INITIAL_PACIENTE_FORM,
+      seguroMedico: 'EsSalud',
+      tipoDocumento: 'DNI',
+      dni: '12345678',
+    });
+    assert.equal(payloadConSeguro.seguroMedico, 'EsSalud');
+    assert.equal(payloadConSeguro.tipoDocumento, 'DNI');
+    assert.equal(payloadConSeguro.dni, '12345678');
   });
 });
