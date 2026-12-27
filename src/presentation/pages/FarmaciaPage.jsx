@@ -5,7 +5,7 @@ import {
   createMedicamento,
   registrarMovimientoStock,
 } from '@/infrastructure/Services/farmacia.service';
-import { emitNotification } from '@/presentation/shared/context/NotificationContext';
+import { emitNotification } from '@/presentation/shared/context/notificationBus';
 import PageHeader from '@/presentation/common/PageHeader';
 import EmptyState from '@/presentation/common/EmptyState';
 import StatusBadge from '@/presentation/common/StatusBadge';

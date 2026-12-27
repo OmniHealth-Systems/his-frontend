@@ -1,16 +1,5 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
-
-const NotificationContext = createContext(null);
-
-let notifyGlobal = () => {};
-
-export const setGlobalNotifier = (fn) => {
-  notifyGlobal = fn;
-};
-
-export const emitNotification = (message, type = 'info') => {
-  notifyGlobal(message, type);
-};
+import React, { useState, useCallback } from 'react';
+import { NotificationContext, setGlobalNotifier } from './notificationBus';
 
 export const NotificationProvider = ({ children }) => {
   const [notifications, setNotifications] = useState([]);
@@ -37,17 +26,18 @@ export const NotificationProvider = ({ children }) => {
   return (
     <NotificationContext.Provider value={{ addNotification, removeNotification }}>
       {children}
-      {/* Toast Container */}
-      <div style={{
-        position: 'fixed',
-        bottom: '24px',
-        right: '24px',
-        zIndex: 9999,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '12px',
-        maxWidth: '420px'
-      }}>
+      <div
+        style={{
+          position: 'fixed',
+          bottom: '24px',
+          right: '24px',
+          zIndex: 9999,
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '12px',
+          maxWidth: '420px',
+        }}
+      >
         {notifications.map((n) => {
           let bg = '#0284c7';
           let border = '#0369a1';
@@ -81,7 +71,7 @@ export const NotificationProvider = ({ children }) => {
                 justifyContent: 'space-between',
                 gap: '12px',
                 borderLeft: `6px solid ${border}`,
-                animation: 'slideIn 0.3s ease-out'
+                animation: 'slideIn 0.3s ease-out',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9rem' }}>
@@ -89,14 +79,16 @@ export const NotificationProvider = ({ children }) => {
                 <span>{n.message}</span>
               </div>
               <button
+                type="button"
                 onClick={() => removeNotification(n.id)}
+                aria-label="Cerrar notificación"
                 style={{
                   background: 'transparent',
                   border: 'none',
                   color: 'white',
                   cursor: 'pointer',
                   fontWeight: 'bold',
-                  fontSize: '1rem'
+                  fontSize: '1rem',
                 }}
               >
                 ✕
@@ -107,17 +99,6 @@ export const NotificationProvider = ({ children }) => {
       </div>
     </NotificationContext.Provider>
   );
-};
-
-export const useNotification = () => {
-  const context = useContext(NotificationContext);
-  if (!context) {
-    return {
-      addNotification: emitNotification,
-      removeNotification: () => {}
-    };
-  }
-  return context;
 };
 
 export default NotificationProvider;
