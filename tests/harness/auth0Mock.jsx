@@ -5,19 +5,19 @@ const HARNESS_ROLES = {
     sub: 'harness|superadmin',
     name: 'Dra. Demo Superadmin',
     email: 'superadmin.demo@his.local',
-    'https://his.upeu/roles': ['superadmin'],
+    'https://omnihis.clinic/roles': ['superadmin'],
   },
   admin: {
     sub: 'harness|admin',
     name: 'Admin Sede Demo',
     email: 'admin.demo@his.local',
-    'https://his.upeu/roles': ['admin'],
+    'https://omnihis.clinic/roles': ['admin'],
   },
   medico: {
     sub: 'harness|medico',
     name: 'Dr. Demo Médico',
     email: 'medico.demo@his.local',
-    'https://his.upeu/roles': ['medico'],
+    'https://omnihis.clinic/roles': ['medico'],
   },
 };
 
